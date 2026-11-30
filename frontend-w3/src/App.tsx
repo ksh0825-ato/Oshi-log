@@ -11,6 +11,7 @@ function App() {
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | OshiType>("ALL");
   const [readOshiList, setReadOshiList] = useState(sampleOshis);
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const visibleOshis =
     selectedFilter === "ALL"
@@ -46,6 +47,19 @@ function App() {
       return;
     }
 
+    if (editingId !== null) {
+      setReadOshiList((prevList) =>
+        prevList.map((oshi) =>
+          oshi.id === editingId
+            ? { ...oshi, name, type: oshiType }
+            : oshi
+          )
+        );
+      
+        resetOshiForm();
+        return;
+    }
+
     const createdAt = new Date().toISOString();
 
     setReadOshiList((prevList) => {
@@ -64,6 +78,20 @@ function App() {
     setValue(""); // 등록 성공 후 이름 입력란 비우기
     setError(null);
   }
+
+  const handleEditOshi = (oshi: Oshi) => {
+    setEditingId(oshi.id);
+    setValue(oshi.name);
+    setOshiType(oshi.type);
+    setError(null);
+  };
+
+  const resetOshiForm = () => {
+    setEditingId(null);
+    setValue("");
+    setOshiType("VTUBER");
+    setError(null);
+  };
   
   const handleDeleteOshi = (id: number) => {
     setReadOshiList((prevList) =>
@@ -86,6 +114,7 @@ const oshiPage = (
               id = {oshi.id}
               oshi={oshi}
               onDelete={handleDeleteOshi}
+              onEdit={handleEditOshi}
             />
           ))
         )}
@@ -116,7 +145,16 @@ const oshiPage = (
             </option>
           ))}
         </select>
-        <button type="submit">등록</button>
+        <button type="submit">
+          {editingId === null ? "등록" : "수정 저장"}
+        </button>
+
+        {editingId !== null && (
+          <button type="button" onClick={resetOshiForm}>
+            수정 취소
+          </button>
+        )}
+
         {error && <p role="alert">{error}</p>}
       </form>
     </div>
