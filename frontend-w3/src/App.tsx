@@ -1,8 +1,11 @@
+import { Link, Route, Routes } from "react-router";
+import DashboardPage from "./pages/DashboardPage";
 import React, { useState } from "react";
 import { OshiCard } from "./components/OshiCard";
 import { sampleOshis } from "./data/sampleOshis";
 import { filterOshisByType } from "./utils/oshiList";
 import type { OshiType, Oshi } from "./types/oshi";
+import { sampleEvents } from "./data/sampleEvents";
 
 function App() {
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | OshiType>("ALL");
@@ -68,8 +71,9 @@ function App() {
     );
   }
 
-  return (
+const oshiPage = (
     <>
+    <Link to="/">대시보드로 돌아가기</Link>
     <div className="cardComponent">
         {readOshiList.length === 0 ? (
           <p>등록된 최애가 없어요. 첫 최애를 등록해 보세요.</p>
@@ -117,6 +121,22 @@ function App() {
       </form>
     </div>
     </>
+  );
+
+  return (
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <DashboardPage
+            oshis={readOshiList}
+            events={sampleEvents}
+            records={[]} // 샘플 준비될 경우 해당 배열로 바꾸기
+        />
+      }
+    />
+    <Route path="/oshis" element={oshiPage} />
+    </Routes>
   );
 }
 
