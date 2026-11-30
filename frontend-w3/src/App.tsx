@@ -1,17 +1,39 @@
 import { Link, Route, Routes } from "react-router";
 import DashboardPage from "./pages/DashboardPage";
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { OshiCard } from "./components/OshiCard";
 import { sampleOshis } from "./data/sampleOshis";
 import { filterOshisByType } from "./utils/oshiList";
 import type { OshiType, Oshi } from "./types/oshi";
 import { sampleEvents } from "./data/sampleEvents";
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField } from "@mui/material";
 
 function App() {
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | OshiType>("ALL");
   const [readOshiList, setReadOshiList] = useState(sampleOshis);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
+
+  const [isDialogOpen, setIsDialogOpen] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const nextOshiId = useRef(
+    Math.max(
+      0,
+      ...sampleOshis.map((oshi) => oshi.id),
+      ...sampleEvents.map((event) => event.oshiId)
+    ) + 1
+  );
+
+  const handleOpenDialog = () => {
+    resetOshiForm();
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    resetOshiForm();
+  };
 
   const visibleOshis =
     selectedFilter === "ALL"
@@ -21,17 +43,12 @@ function App() {
   const [value, setValue] = useState("");
   const [oshiType, setOshiType] = useState<OshiType>("VTUBER");
 
-  let typeOptions = [
+  const typeOptions = [
     { value: "VTUBER", label: "VTuber"},
     { value: "IDOL", label: "아이돌"},
     { value: "CHARACTER", label: "캐릭터"},
     { value: "OTHER", label: "기타"}
   ];
-
-  const onChange = (event: React.FormEvent<HTMLInputElement>) => {
-    const {currentTarget: { value }} = event;
-    setValue(value);
-  };
 
   const handleOshiType = (event: React.FormEvent<HTMLSelectElement>) => {
     setOshiType(event.currentTarget.value as OshiType);
@@ -47,6 +64,11 @@ function App() {
       return;
     }
 
+    if ( name.length >= 100 ) {
+      setError("이름이 너무 깁니다.");
+      return;
+    }
+
     if (editingId !== null) {
       setReadOshiList((prevList) =>
         prevList.map((oshi) =>
@@ -56,27 +78,22 @@ function App() {
           )
         );
       
-        resetOshiForm();
+        handleCloseDialog();
         return;
     }
 
-    const createdAt = new Date().toISOString();
-
-    setReadOshiList((prevList) => {
-     const maxId = prevList.reduce((max, oshi) => Math.max(max, oshi.id), 0);
-
-     const newOshi: Oshi = {
-      id: maxId + 1,
+    const newOshi: Oshi = {
+      id: nextOshiId.current,
       name,
       type: oshiType,
-      createdAt
-     };
+      createdAt: new Date().toISOString(),
+    };
 
-     return [...prevList, newOshi];
-  });
+    nextOshiId.current += 1;
 
-    setValue(""); // 등록 성공 후 이름 입력란 비우기
-    setError(null);
+    setReadOshiList((prevList) => [...prevList, newOshi]);
+
+    handleCloseDialog();
   }
 
   const handleEditOshi = (oshi: Oshi) => {
@@ -84,6 +101,7 @@ function App() {
     setValue(oshi.name);
     setOshiType(oshi.type);
     setError(null);
+    setIsDialogOpen(true);
   };
 
   const resetOshiForm = () => {
@@ -94,14 +112,67 @@ function App() {
   };
   
   const handleDeleteOshi = (id: number) => {
-    setReadOshiList((prevList) =>
-      prevList.filter((oshi) => oshi.id !== id)
-    );
-  }
+    const hasLinkedEvents = sampleEvents.some((event) => event.oshiId === id);
+
+    if (hasLinkedEvents) {
+      setDeleteError("연결된 일정이 있어 이 최애를 삭제할 수 없어요.");
+      return;
+    }
+
+    setReadOshiList((prevList) => prevList.filter((oshi) => oshi.id !== id));
+    setDeleteError(null);
+  };
 
 const oshiPage = (
     <>
     <Link to="/">대시보드로 돌아가기</Link>
+    <br></br>
+
+    <Button variant="contained" onClick={handleOpenDialog}>
+      최애 등록
+    </Button>
+
+    {deleteError && <p role="alert">{deleteError}</p>}
+
+    <Dialog open={isDialogOpen} onClose={handleCloseDialog}>
+      <form onSubmit={onSubmit}>
+        <DialogTitle>
+          {editingId === null ? "최애 등록" : "최애 수정"}
+        </DialogTitle>
+
+        <DialogContent>
+          <TextField
+            label="이름"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            error={error !== null}
+            helperText={error}
+            fullWidth
+          />
+
+          <label>
+            유형
+            <select value={oshiType} onChange={handleOshiType}>
+              {typeOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </DialogContent>
+
+        <DialogActions>
+          <Button type="button" onClick={handleCloseDialog}>
+            취소
+          </Button>
+          <Button type="submit" variant="contained">
+            저장
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+    
     <div className="cardComponent">
         {readOshiList.length === 0 ? (
           <p>등록된 최애가 없어요. 첫 최애를 등록해 보세요.</p>
@@ -126,38 +197,7 @@ const oshiPage = (
       <button onClick={() => setSelectedFilter("CHARACTER")}>캐릭터</button>
       <button onClick={() => setSelectedFilter("OTHER")}>기타</button>
     </div>
-    
-    <br></br>
-    
-    <div>
-      <form onSubmit={onSubmit}>
-        <input
-        type="text"
-        onChange={onChange}
-        placeholder="입력"
-        value={value}
-        />
 
-        <select onChange={handleOshiType} value={oshiType}>
-          {typeOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <button type="submit">
-          {editingId === null ? "등록" : "수정 저장"}
-        </button>
-
-        {editingId !== null && (
-          <button type="button" onClick={resetOshiForm}>
-            수정 취소
-          </button>
-        )}
-
-        {error && <p role="alert">{error}</p>}
-      </form>
-    </div>
     </>
   );
 
