@@ -7,10 +7,13 @@ import { filterOshisByType } from "./utils/oshiList";
 import type { OshiType, Oshi } from "./types/oshi";
 import { sampleEvents } from "./data/sampleEvents";
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField } from "@mui/material";
+import CalendarPage from "./pages/CalendarPage";
+import type { EventFields, OshiEvent } from "./types/oshiEvent";
 
 function App() {
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | OshiType>("ALL");
   const [readOshiList, setReadOshiList] = useState(sampleOshis);
+  const [eventList, setEventList] = useState(sampleEvents);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -64,8 +67,8 @@ function App() {
       return;
     }
 
-    if ( name.length >= 100 ) {
-      setError("이름이 너무 깁니다.");
+    if ( name.length > 100 ) {
+      setError("이름은 100자 이내로 입력해 주세요.");
       return;
     }
 
@@ -112,7 +115,7 @@ function App() {
   };
   
   const handleDeleteOshi = (id: number) => {
-    const hasLinkedEvents = sampleEvents.some((event) => event.oshiId === id);
+    const hasLinkedEvents = eventList.some((event) => event.oshiId === id);
 
     if (hasLinkedEvents) {
       setDeleteError("연결된 일정이 있어 이 최애를 삭제할 수 없어요.");
@@ -121,6 +124,27 @@ function App() {
 
     setReadOshiList((prevList) => prevList.filter((oshi) => oshi.id !== id));
     setDeleteError(null);
+  };
+
+  const handleAddEvent = (draft: Omit<OshiEvent, "id">) => {
+    setEventList((prevList) => {
+      const maxId = prevList.reduce((max, event) => Math.max(max, event.id), 0);
+      return [...prevList, { ...draft, id: maxId + 1}];
+    })
+  }
+
+  const handleDeleteEvent = (id: OshiEvent["id"]) => {
+    setEventList((prevList) =>
+      prevList.filter((event) => event.id !== id)
+    );
+  };
+
+  const handleUpdateEvent = (id: OshiEvent["id"], changes: EventFields) => {
+    setEventList((prevList) =>
+      prevList.map((event) =>
+        event.id === id ? { ...event, ...changes } : event
+      )
+    );
   };
 
 const oshiPage = (
@@ -208,12 +232,24 @@ const oshiPage = (
         element={
           <DashboardPage
             oshis={readOshiList}
-            events={sampleEvents}
+            events={eventList}
             records={[]} // 샘플 준비될 경우 해당 배열로 바꾸기
         />
       }
     />
     <Route path="/oshis" element={oshiPage} />
+    <Route
+      path="/calendar"
+      element={
+        <CalendarPage
+          oshis={readOshiList}
+          events={eventList}
+          onAddEvent={handleAddEvent}
+          onDeleteEvent={handleDeleteEvent}
+          onUpdateEvent={handleUpdateEvent}
+        />
+      }
+      />
     </Routes>
   );
 }

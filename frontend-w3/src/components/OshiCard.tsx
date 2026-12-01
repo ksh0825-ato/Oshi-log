@@ -16,12 +16,16 @@ export function OshiCard({ id, oshi, onDelete, onEdit }: OshiCardProps) {
                     {oshi.name}
                 </Typography>
                 
-                <Typography variant="body2" color="text.Secondary">
+                <Typography variant="body2" color="text.secondary">
                     {oshi.type}
                 </Typography>
 
                 <Typography variant="body2" color="text.secondary">
-                    {oshi.groupName && <p>{oshi.groupName}</p>}
+                    {oshi.groupName && (
+                        <Typography variant="body2" color="text.secondary">
+                            {oshi.groupName}
+                        </Typography>
+                    )}
                 </Typography>
             </CardContent>
 

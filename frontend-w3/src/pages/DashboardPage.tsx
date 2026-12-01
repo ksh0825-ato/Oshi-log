@@ -63,7 +63,7 @@ function Panel({ title, action, children, maxHeight = 340 }: {
 
 export default function DashboardPage({ oshis, events, records }: DashboardProps) {
   const [showLegend, setShowLegend] = useState(false);
-  const now = Date.now();
+  const [now] = useState(() => Date.now());
 
   const upcomingEvents = events
     .filter((event) =>
