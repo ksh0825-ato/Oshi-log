@@ -143,6 +143,24 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
         { value: "OTHER", label: "기타" },
     ]
 
+    const sortedEvents = [...events].sort(
+        (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)
+    );
+
+    const bundledSortedEvents = new Map<string, OshiEvent[]>();
+
+    for (const event of sortedEvents) {
+        const localStartAt = toDateTimeLocal(event.startAt);
+        const dateKey = localStartAt.slice(0, 10);
+        const eventsOnDate = bundledSortedEvents.get(dateKey);
+
+        if (eventsOnDate === undefined) {
+            bundledSortedEvents.set(dateKey, [event]);
+        } else {
+            eventsOnDate.push(event);
+        }
+    }
+
     return (
         <Container>
             <Typography component="h1" variant="h4">
@@ -167,14 +185,17 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
                             </option>
                         ))}
                     </select>
+                    <label htmlFor="event-title">일정 제목</label>
                     <input
+                        id="event-title"
                         type="text"
                         name="title"
                         placeholder="일정 제목을 입력하세요"
                         value={title}
                         onChange={(event) => setTitle(event.currentTarget.value)}
                     />
-                    <select value={selectEventType} onChange={handleSelectEventType}>
+                    <label htmlFor="event-oshi">최애</label>
+                    <select id="event-oshi" value={selectEventType} onChange={handleSelectEventType}>
                         <option value="">{"일정 유형을 선택해 주세요."}</option>
                         {eventOptions.map((option) => (
                             <option key={option.value} value={option.value}>
@@ -182,7 +203,9 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
                             </option>
                         ))}
                     </select>
+                    <label htmlFor="event-start-at">시작 날짜와 시간</label>
                     <input
+                        id="event-start-at"
                         type="datetime-local"
                         name="startAt"
                         value={startAt}
@@ -202,33 +225,42 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
                     )}
                 </form>
 
-                {events.map((event) => {
+                {events.length === 0 && (
+                    <Typography>등록된 일정이 없어요.</Typography>
+                )}
 
-                const findOshi = oshis.find((oshi) => oshi.id === event.oshiId);
-                const findOshiName = findOshi?.name ?? "연결된 최애 없음";
+                {Array.from(bundledSortedEvents).map(([dateKey, eventsOnDate]) => (
+                    <Box key={dateKey}>
+                        <Typography component="h2">{dateKey || "날짜 확인 필요"}</Typography>
+                        
+                        {eventsOnDate.map((event) => {                            
+                            const findOshi = oshis.find((oshi) => oshi.id === event.oshiId);
+                            const findOshiName = findOshi?.name ?? "연결된 최애 없음";
 
-                return(
-                    <Box key={event.id}>
-                        <Calendar event={event} oshiName={findOshiName} />
+                            return(
+                                <Box key={event.id}>
+                                    <Calendar event={event} oshiName={findOshiName} />
 
-                        <button type="button" onClick={() => handleEditEvent(event)}>
-                            수정
-                        </button>
+                                    <button type="button" onClick={() => handleEditEvent(event)}>
+                                        수정
+                                    </button>
 
-                        <button
-                            type="button"
-                            onClick={() => {
-                                onDeleteEvent(event.id);
-                                if (editingEventId === event.id) {
-                                    resetEventForm();
-                            }
-                        }}
-                        >
-                            삭제
-                        </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            onDeleteEvent(event.id);
+                                            if (editingEventId === event.id) {
+                                                resetEventForm();
+                                        }
+                                    }}
+                                    >
+                                        삭제
+                                    </button>
+                                </Box>
+                            )
+                        })}
                     </Box>
-                );
-            })}
+                ))}
         </Box>
     </Container>
     );
