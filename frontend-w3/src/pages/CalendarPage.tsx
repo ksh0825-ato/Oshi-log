@@ -1,4 +1,24 @@
-import { Box, Container, Typography } from "@mui/material";
+import {
+    Alert,
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Container,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    Divider,
+    FormControl,
+    InputLabel,
+    NativeSelect,
+    OutlinedInput,
+    Stack,
+    TextField,
+    Typography,
+} from "@mui/material";
+import { Link } from "react-router";
 import type { EventFields, OshiEvent } from "../types/oshiEvent";
 import type { Oshi } from "../types/oshi";
 import { Calendar } from "../components/Calendar";
@@ -30,6 +50,7 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
     const [selectEventType, setSelectEventType] = useState("");
     const [title, setTitle] = useState("");
     const [startAt, setStartAt] = useState("");
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const hasNoOshis = oshis.length === 0;
@@ -52,7 +73,8 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
         setSelectEventType(event.eventType);
         setStartAt(toDateTimeLocal(event.startAt));
         setError(null);
-    }
+        setIsDialogOpen(true);
+    };
 
     const resetEventForm = () => {
         setEditingEventId(null);
@@ -61,6 +83,23 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
         setSelectEventType("");
         setStartAt("");
         setError(null);
+    };
+
+    const handleOpenDialog = () => {
+        resetEventForm();
+        setIsDialogOpen(true);
+    };
+
+    const handleCloseDialog = () => {
+        setIsDialogOpen(false);
+        resetEventForm();
+    };
+
+    const handleDeleteEvent = (id: OshiEvent["id"]) => {
+        onDeleteEvent(id);
+        if (editingEventId === id) {
+            handleCloseDialog();
+        }
     };
 
     const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -125,9 +164,8 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
             onUpdateEvent(editingEventId, fields);
         }
 
-        resetEventForm();
-    
-    }
+        handleCloseDialog();
+    };
 
     const oshiOptions =
         oshis.map((oshi) => (
@@ -162,106 +200,164 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
     }
 
     return (
-        <Container>
-            <Typography component="h1" variant="h4">
-                일정 목록
-            </Typography>
+        <Container component="main" maxWidth="lg" sx={{ pb: 4 }}>
+            <Button component={Link} to="/" size="small" sx={{ display: "flex", justifyContent: "left", mb: 2 }}>
+                <Box component="span" aria-hidden="true" sx={{ display: "flex", justifyContent: "left", mr: 0.75 }}>◀</Box>
+                대시보드로 돌아가기
+            </Button>
 
-            <Typography color="text.secondary">
-                최애: 총 {oshis.length}명
-                일정: 총 {events.length}건
-            </Typography>
+            <Card component="section" variant="outlined" sx={{ borderRadius: 3 }}>
+                <Stack
+                    direction="row"
+                    sx={{
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: 1,
+                        px: 2,
+                        py: 1.5,
+                    }}
+                >
+                    <Typography component="h1" variant="h6">일정 목록</Typography>
+                    <Button type="button" variant="contained" onClick={handleOpenDialog}>
+                        일정 등록
+                    </Button>
+                </Stack>
+                <Divider />
 
-            <br></br>
-
-            <Box>
-                <form onSubmit={onSubmit}>
-                    {error && <p role="alert">{error}</p>}
-                    <select value={selectOshiId} onChange={handleSelectOshiId}>
-                        <option value="">{"최애를 선택해 주세요."}</option>
-                        {oshiOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                                {option.label}
-                            </option>
-                        ))}
-                    </select>
-                    <label htmlFor="event-title">일정 제목</label>
-                    <input
-                        id="event-title"
-                        type="text"
-                        name="title"
-                        placeholder="일정 제목을 입력하세요"
-                        value={title}
-                        onChange={(event) => setTitle(event.currentTarget.value)}
-                    />
-                    <label htmlFor="event-oshi">최애</label>
-                    <select id="event-oshi" value={selectEventType} onChange={handleSelectEventType}>
-                        <option value="">{"일정 유형을 선택해 주세요."}</option>
-                        {eventOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                                {option.label}
-                            </option>
-                        ))}
-                    </select>
-                    <label htmlFor="event-start-at">시작 날짜와 시간</label>
-                    <input
-                        id="event-start-at"
-                        type="datetime-local"
-                        name="startAt"
-                        value={startAt}
-                        onChange={(event) => setStartAt(event.currentTarget.value)}
-                    />
-
-                    {hasNoOshis && <p>최애를 먼저 등록해 주세요.</p>}
-
-                    <button type="submit" disabled={hasNoOshis}>
-                        {editingEventId === null ? "등록" : "수정 저장"}
-                    </button>
-
-                    {editingEventId !== null && (
-                        <button type="button" onClick={resetEventForm}>
-                            수정 취소
-                        </button>
-                    )}
-                </form>
-
-                {events.length === 0 && (
-                    <Typography>등록된 일정이 없어요.</Typography>
-                )}
-
-                {Array.from(bundledSortedEvents).map(([dateKey, eventsOnDate]) => (
-                    <Box key={dateKey}>
-                        <Typography component="h2">{dateKey || "날짜 확인 필요"}</Typography>
-                        
-                        {eventsOnDate.map((event) => {                            
-                            const findOshi = oshis.find((oshi) => oshi.id === event.oshiId);
-                            const findOshiName = findOshi?.name ?? "연결된 최애 없음";
-
-                            return(
-                                <Box key={event.id}>
-                                    <Calendar event={event} oshiName={findOshiName} />
-
-                                    <button type="button" onClick={() => handleEditEvent(event)}>
-                                        수정
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            onDeleteEvent(event.id);
-                                            if (editingEventId === event.id) {
-                                                resetEventForm();
-                                        }
-                                    }}
+                <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+                    {events.length === 0 ? (
+                        <Typography color="text.secondary">등록된 일정이 없어요.</Typography>
+                    ) : (
+                        <Stack spacing={3} divider={<Divider />}>
+                            {Array.from(bundledSortedEvents).map(([dateKey, eventsOnDate]) => (
+                                <Box component="section" key={dateKey}>
+                                    <Typography
+                                        component="h2"
+                                        variant="h4"
+                                        sx={{
+                                            pl: 1.5,
+                                            mb: 2,
+                                            borderLeft: "4px solid",
+                                            borderColor: "text.primary",
+                                            display: "flex",
+                                            justifyContent: "left",
+                                            fontWeight: 700,
+                                            fontSize: { xs: "1.5rem", sm: "2rem" },
+                                        }}
                                     >
-                                        삭제
-                                    </button>
+                                        {dateKey || "날짜 확인 필요"}
+                                    </Typography>
+
+                                    <Box
+                                        sx={{
+                                            display: "grid",
+                                            gridTemplateColumns: {
+                                                xs: "minmax(0, 1fr)",
+                                                sm: "repeat(2, minmax(0, 1fr))",
+                                                md: "repeat(3, minmax(0, 1fr))",
+                                            },
+                                            gap: 2,
+                                        }}
+                                    >
+                                        {eventsOnDate.map((event) => {
+                                            const findOshi = oshis.find((oshi) => oshi.id === event.oshiId);
+                                            const findOshiName = findOshi?.name ?? "연결된 최애 없음";
+
+                                            return (
+                                                <Calendar
+                                                    key={event.id}
+                                                    event={event}
+                                                    oshiName={findOshiName}
+                                                    oshiType={findOshi?.type}
+                                                    onEdit={() => handleEditEvent(event)}
+                                                    onDelete={() => handleDeleteEvent(event.id)}
+                                                />
+                                            );
+                                        })}
+                                    </Box>
                                 </Box>
-                            )
-                        })}
-                    </Box>
-                ))}
-        </Box>
-    </Container>
+                            ))}
+                        </Stack>
+                    )}
+                </CardContent>
+            </Card>
+
+            <Dialog open={isDialogOpen} onClose={handleCloseDialog} fullWidth maxWidth="sm">
+                <form onSubmit={onSubmit}>
+                    <DialogTitle>{editingEventId === null ? "일정 등록" : "일정 수정"}</DialogTitle>
+
+                    <DialogContent>
+                        <Stack spacing={2} sx={{ pt: 1 }}>
+                            {hasNoOshis && (
+                                <Alert severity="info">최애를 먼저 등록해 주세요.</Alert>
+                            )}
+                            {error && <Alert severity="error">{error}</Alert>}
+
+                            <FormControl fullWidth>
+                                <InputLabel htmlFor="event-oshi" shrink>최애</InputLabel>
+                                <NativeSelect
+                                    input={<OutlinedInput label="최애" notched />}
+                                    inputProps={{ id: "event-oshi" }}
+                                    value={selectOshiId}
+                                    onChange={handleSelectOshiId}
+                                >
+                                    <option value="">최애를 선택해 주세요.</option>
+                                    {oshiOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </FormControl>
+
+                            <TextField
+                                id="event-title"
+                                name="title"
+                                label="일정 제목"
+                                value={title}
+                                onChange={(event) => setTitle(event.currentTarget.value)}
+                                fullWidth
+                            />
+
+                            <FormControl fullWidth>
+                                <InputLabel htmlFor="event-type" shrink>일정 유형</InputLabel>
+                                <NativeSelect
+                                    input={<OutlinedInput label="일정 유형" notched />}
+                                    inputProps={{ id: "event-type" }}
+                                    value={selectEventType}
+                                    onChange={handleSelectEventType}
+                                >
+                                    <option value="">일정 유형을 선택해 주세요.</option>
+                                    {eventOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </FormControl>
+
+                            <TextField
+                                id="event-start-at"
+                                name="startAt"
+                                label="시작 날짜와 시간"
+                                type="datetime-local"
+                                value={startAt}
+                                onChange={(event) => setStartAt(event.currentTarget.value)}
+                                slotProps={{ inputLabel: { shrink: true } }}
+                                fullWidth
+                            />
+                        </Stack>
+                    </DialogContent>
+
+                    <DialogActions>
+                        <Button type="button" onClick={handleCloseDialog}>취소</Button>
+                        <Button type="submit" variant="contained" disabled={hasNoOshis}>
+                            {editingEventId === null ? "등록" : "수정 저장"}
+                        </Button>
+                    </DialogActions>
+                </form>
+            </Dialog>
+        </Container>
     );
 }
