@@ -1,10 +1,9 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import {
-  Box, Button, Card, CardContent, Chip, Container,
+  Box, Card, CardContent, Chip, Container,
   Divider, IconButton, Stack, Typography,
 } from "@mui/material";
-import { Link } from "react-router";
 
 import type { Oshi, OshiType } from "../types/oshi";
 import type { OshiEvent } from "../types/oshiEvent";
@@ -76,26 +75,7 @@ export default function DashboardPage({ oshis, events, records }: DashboardProps
   );
 
   return (
-    <Container component="main" maxWidth="lg" sx={{ py: 4 }}>
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", gap: 1, flexWrap: "warp"}}
-      >
-        <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
-          Oshi Log
-        </Typography>
-
-        <Box component="nav" aria-label="주 메뉴"
-          sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}
-        >
-          <Button component={Link} to="/oshis">최애 목록</Button>
-          <Button disabled>최애 상세</Button>
-          <Button component={Link} to="/calendar">일정 캘린더</Button>
-          <Button disabled>일정 상세</Button>
-          <Button component={Link} to="/records">감상 기록 목록</Button>
-        </Box>
-      </Stack>
-
+    <Container component="main" maxWidth="lg" sx={{ pb: 4 }}>
       <Box sx={{
         display: "grid",
         gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 2fr) minmax(0, 1fr)" },

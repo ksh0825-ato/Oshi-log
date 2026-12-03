@@ -6,9 +6,25 @@ import { sampleOshis } from "./data/sampleOshis";
 import { filterOshisByType } from "./utils/oshiList";
 import type { OshiType, Oshi } from "./types/oshi";
 import { sampleEvents } from "./data/sampleEvents";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
 import CalendarPage from "./pages/CalendarPage";
 import type { EventFields, OshiEvent } from "./types/oshiEvent";
+import AppHeader from "./components/AppHeader";
 
 function App() {
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | OshiType>("ALL");
@@ -46,7 +62,7 @@ function App() {
   const [value, setValue] = useState("");
   const [oshiType, setOshiType] = useState<OshiType>("VTUBER");
 
-  const typeOptions = [
+  const typeOptions: { value: OshiType; label: string }[] = [
     { value: "VTUBER", label: "VTuber"},
     { value: "IDOL", label: "아이돌"},
     { value: "CHARACTER", label: "캐릭터"},
@@ -147,110 +163,163 @@ function App() {
     );
   };
 
-const oshiPage = (
-    <>
-    <Link to="/">대시보드로 돌아가기</Link>
-    <br></br>
+  const oshiPage = (
+    <Container component="main" maxWidth="lg" sx={{ pb: 4 }}>
+      <Button component={Link} to="/" size="small" sx={{ display: "flex", justifyContent: "left", mb: 2 }}>
+        ◀ 대시보드로 돌아가기
+      </Button>
 
-    <Button variant="contained" onClick={handleOpenDialog}>
-      최애 등록
-    </Button>
-
-    {deleteError && <p role="alert">{deleteError}</p>}
-
-    <Dialog open={isDialogOpen} onClose={handleCloseDialog}>
-      <form onSubmit={onSubmit}>
-        <DialogTitle>
-          {editingId === null ? "최애 등록" : "최애 수정"}
-        </DialogTitle>
-
-        <DialogContent>
-          <TextField
-            label="이름"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            error={error !== null}
-            helperText={error}
-            fullWidth
-          />
-
-          <label>
-            유형
-            <select value={oshiType} onChange={handleOshiType}>
-              {typeOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </DialogContent>
-
-        <DialogActions>
-          <Button type="button" onClick={handleCloseDialog}>
-            취소
+      <Card component="section" variant="outlined" sx={{ borderRadius: 3 }}>
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 1,
+            px: 2,
+            py: 1.5,
+          }}
+        >
+          <Typography component="h1" variant="h6">최애 목록</Typography>
+          <Button type="button" variant="contained" onClick={handleOpenDialog}>
+            최애 등록
           </Button>
-          <Button type="submit" variant="contained">
-            저장
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
-    
-    <div className="cardComponent">
-        {readOshiList.length === 0 ? (
-          <p>등록된 최애가 없어요. 첫 최애를 등록해 보세요.</p>
-        ) : visibleOshis.length === 0 ? (
-          <p>선택한 유형에 해당하는 최애가 없어요.</p>
-        ) : (
-          visibleOshis.map((oshi) => (
-            <OshiCard
-              key={oshi.id}
-              id = {oshi.id}
-              oshi={oshi}
-              onDelete={handleDeleteOshi}
-              onEdit={handleEditOshi}
+        </Stack>
+        <Divider />
+
+        <CardContent>
+          <Box
+            role="group"
+            aria-label="최애 유형 필터"
+            sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}
+          >
+            <Typography component="span" variant="body2" color="text.secondary">
+              필터
+            </Typography>
+            {([{ value: "ALL", label: "전체" }, ...typeOptions] as const).map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                size="small"
+                variant={selectedFilter === option.value ? "outlined" : "text"}
+                aria-pressed={selectedFilter === option.value}
+                onClick={() => setSelectedFilter(option.value)}
+                sx={{ textTransform: "none" }}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </Box>
+
+          {deleteError && <Alert severity="error" sx={{ mt: 2 }}>{deleteError}</Alert>}
+
+          <Box
+            className="cardComponent"
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "minmax(0, 1fr)",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+              },
+              gap: 2,
+              mt: 2,
+            }}
+          >
+            {readOshiList.length === 0 ? (
+              <Typography color="text.secondary" sx={{ gridColumn: "1 / -1" }}>
+                등록된 최애가 없어요. 첫 최애를 등록해 보세요.
+              </Typography>
+            ) : visibleOshis.length === 0 ? (
+              <Typography color="text.secondary" sx={{ gridColumn: "1 / -1" }}>
+                선택한 유형에 해당하는 최애가 없어요.
+              </Typography>
+            ) : (
+              visibleOshis.map((oshi) => (
+                <OshiCard
+                  key={oshi.id}
+                  id={oshi.id}
+                  oshi={oshi}
+                  onDelete={handleDeleteOshi}
+                  onEdit={handleEditOshi}
+                />
+              ))
+            )}
+          </Box>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onClose={handleCloseDialog}>
+        <form onSubmit={onSubmit}>
+          <DialogTitle>
+            {editingId === null ? "최애 등록" : "최애 수정"}
+          </DialogTitle>
+
+          <DialogContent>
+            <TextField
+              label="이름"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              error={error !== null}
+              helperText={error}
+              fullWidth
             />
-          ))
-        )}
-      <br></br>
-      
-      <button onClick={() => setSelectedFilter("ALL")}>전체</button>
-      <button onClick={() => setSelectedFilter("VTUBER")}>VTuber</button>
-      <button onClick={() => setSelectedFilter("IDOL")}>아이돌</button>
-      <button onClick={() => setSelectedFilter("CHARACTER")}>캐릭터</button>
-      <button onClick={() => setSelectedFilter("OTHER")}>기타</button>
-    </div>
 
-    </>
+            <label>
+              유형
+              <select value={oshiType} onChange={handleOshiType}>
+                {typeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </DialogContent>
+
+          <DialogActions>
+            <Button type="button" onClick={handleCloseDialog}>
+              취소
+            </Button>
+            <Button type="submit" variant="contained">
+              저장
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </Container>
   );
 
   return (
-    <Routes>
+    <>
+      <AppHeader />
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <DashboardPage
+              oshis={readOshiList}
+              events={eventList}
+              records={[]} // 샘플 준비될 경우 해당 배열로 바꾸기
+          />
+        }
+      />
+      <Route path="/oshis" element={oshiPage} />
       <Route
-        path="/"
+        path="/calendar"
         element={
-          <DashboardPage
+          <CalendarPage
             oshis={readOshiList}
             events={eventList}
-            records={[]} // 샘플 준비될 경우 해당 배열로 바꾸기
+            onAddEvent={handleAddEvent}
+            onDeleteEvent={handleDeleteEvent}
+            onUpdateEvent={handleUpdateEvent}
+          />
+        }
         />
-      }
-    />
-    <Route path="/oshis" element={oshiPage} />
-    <Route
-      path="/calendar"
-      element={
-        <CalendarPage
-          oshis={readOshiList}
-          events={eventList}
-          onAddEvent={handleAddEvent}
-          onDeleteEvent={handleDeleteEvent}
-          onUpdateEvent={handleUpdateEvent}
-        />
-      }
-      />
-    </Routes>
+      </Routes>
+    </>
   );
 }
 
