@@ -36,6 +36,10 @@ function App() {
   const [isDialogOpen, setIsDialogOpen] = useState<boolean>(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const [groupName, setGroupName] = useState("");
+  const [officialUrl, setOfficialUrl] = useState("");
+  const [memo, setMemo] = useState("");
+
   const nextOshiId = useRef(
     Math.max(
       0,
@@ -88,11 +92,29 @@ function App() {
       return;
     }
 
+    const trimmedGroupName = groupName.trim();
+    const trimmedUrl = officialUrl.trim();
+    const trimmedMemo = memo.trim();
+
+    const fields = {
+      name,
+      type: oshiType,
+      ...(trimmedGroupName && { groupName: trimmedGroupName }),
+      ...(trimmedUrl && { officialUrl: trimmedUrl }),
+      ...(trimmedMemo && { memo: trimmedMemo }),
+    };
+
+    const newOshi: Oshi = {
+      id: nextOshiId.current,
+      createdAt: new Date().toISOString(),
+      ...fields,
+    };
+
     if (editingId !== null) {
       setReadOshiList((prevList) =>
         prevList.map((oshi) =>
           oshi.id === editingId
-            ? { ...oshi, name, type: oshiType }
+            ? { id: oshi.id, createdAt: oshi.createdAt, ...fields }
             : oshi
           )
         );
@@ -100,13 +122,6 @@ function App() {
         handleCloseDialog();
         return;
     }
-
-    const newOshi: Oshi = {
-      id: nextOshiId.current,
-      name,
-      type: oshiType,
-      createdAt: new Date().toISOString(),
-    };
 
     nextOshiId.current += 1;
 
@@ -121,12 +136,18 @@ function App() {
     setOshiType(oshi.type);
     setError(null);
     setIsDialogOpen(true);
+    setGroupName(oshi.groupName ?? "");
+    setOfficialUrl(oshi.officialUrl ?? "");
+    setMemo(oshi.memo ?? "");
   };
 
   const resetOshiForm = () => {
     setEditingId(null);
     setValue("");
     setOshiType("VTUBER");
+    setGroupName("");
+    setOfficialUrl("");
+    setMemo("");
     setError(null);
   };
   
@@ -276,6 +297,34 @@ function App() {
                 ))}
               </select>
             </label>
+
+            <TextField
+            label="그룹명"
+            value={groupName}
+            onChange={(event) => setGroupName(event.target.value)}
+            fullWidth
+            margin="normal"
+          />
+
+          <TextField
+            label="공식 URL"
+            type="url"
+            placeholder="https://example.com"
+            value={officialUrl}
+            onChange={(event) => setOfficialUrl(event.target.value)}
+            fullWidth
+            margin="normal"
+          />
+
+          <TextField
+            label="메모"
+            value={memo}
+            onChange={(event) => setMemo(event.target.value)}
+            multiline
+            minRows={3}
+            fullWidth
+            margin="normal"
+          />
           </DialogContent>
 
           <DialogActions>
