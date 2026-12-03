@@ -52,6 +52,7 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
     const [startAt, setStartAt] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [officialUrl, setOfficialUrl] = useState("");
 
     const hasNoOshis = oshis.length === 0;
 
@@ -72,6 +73,7 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
         setTitle(event.title);
         setSelectEventType(event.eventType);
         setStartAt(toDateTimeLocal(event.startAt));
+        setOfficialUrl(event.contentUrl ?? "");
         setError(null);
         setIsDialogOpen(true);
     };
@@ -82,6 +84,7 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
         setTitle("");
         setSelectEventType("");
         setStartAt("");
+        setOfficialUrl("");
         setError(null);
     };
 
@@ -106,6 +109,7 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
         event.preventDefault(); // 새로고침 방지
 
         const trimmedTitle = title.trim();
+        const trimmedUrl = officialUrl.trim();
 
         if ( trimmedTitle === "" ) {
         setError("제목을 입력해 주세요.");
@@ -156,6 +160,7 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
             title: trimmedTitle,
             eventType: selectedOption.value,
             startAt: savedStartAt,
+            contentUrl: trimmedUrl,
         };
 
         if (editingEventId === null) {
@@ -336,6 +341,16 @@ export default function CalendarPage({ oshis, events, onAddEvent, onDeleteEvent,
                                     ))}
                                 </NativeSelect>
                             </FormControl>
+
+                            <TextField
+                                label="공식 URL"
+                                type="url"
+                                placeholder="https://example.com"
+                                value={officialUrl}
+                                onChange={(event) => setOfficialUrl(event.target.value)}
+                                fullWidth
+                                margin="normal"
+                            />
 
                             <TextField
                                 id="event-start-at"

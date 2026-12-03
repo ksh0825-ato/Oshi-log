@@ -10,7 +10,7 @@ export type EventStatus = "PLANNED" | "COMPLETED" | "MISSED";
 
 export type EventFields = Pick<
   OshiEvent,
-  "oshiId" | "title" | "eventType" | "startAt"
+  "oshiId" | "title" | "eventType" | "startAt" | "contentUrl"
 >;
 
 export interface OshiEvent {
