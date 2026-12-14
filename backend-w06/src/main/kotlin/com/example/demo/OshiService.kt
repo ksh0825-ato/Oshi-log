@@ -1,22 +1,27 @@
 package com.example.demo
 
-import java.util.concurrent.atomic.AtomicLong
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
 
 @Service
-class OshiService(private val repository: OshiRepository) {
-    private val nextId = AtomicLong(0)
+class OshiService(private val oshiRepository: OshiJpaRepository) {
 
     fun findAll(): List<OshiResponse> =
-        repository.findAll().map { toResponse(it) }
+        oshiRepository.findAll().map { toResponse(it) }
 
     fun create(request: CreateOshiRequest): OshiResponse {
         val name = request.name.orEmpty().trim()
+
         if (name.isEmpty()) {
             throw ResponseStatusException(
                 HttpStatus.BAD_REQUEST, "최애 이름을 입력해 주세요."
+            )
+        }
+
+        if (name.length > 100) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "최애 이름은 100자 이내로 입력해 주세요."
             )
         }
 
@@ -25,10 +30,20 @@ class OshiService(private val repository: OshiRepository) {
                 HttpStatus.BAD_REQUEST, "올바른 최애 유형을 입력해 주세요."
             )
 
-        val oshi = Oshi(id = nextId.incrementAndGet(), name = name, type = type)
-        return toResponse(repository.save(oshi))
+        val savedOshi = oshiRepository.save(
+            OshiEntity(
+                name = name,
+                type = type.name,
+            )
+        )
+
+        return toResponse(savedOshi)
     }
 
-    private fun toResponse(oshi: Oshi): OshiResponse =
-        OshiResponse(id = oshi.id, name = oshi.name, type = oshi.type)
+    private fun toResponse(oshi: OshiEntity): OshiResponse =
+        OshiResponse(
+            id = requireNotNull(oshi.id),
+            name = oshi.name,
+            type = OshiType.valueOf(oshi.type),
+        )
 }
